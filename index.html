@@ -145,7 +145,7 @@
             margin-bottom: 20px;
         }
 
-        input[type="text"], input[type="time"], select {
+        input[type="text"], input[type="time"], input[type="password"], select {
             flex: 1;
             padding: 16px 20px;
             font-size: 16px;
@@ -156,7 +156,7 @@
             background-color: #f9fafb;
         }
 
-        input[type="text"]:focus, input[type="time"]:focus, select:focus {
+        input[type="text"]:focus, input[type="time"]:focus, input[type="password"]:focus, select:focus {
             outline: none;
             border-color: var(--primary);
             background-color: white;
@@ -246,6 +246,7 @@
         .district-coimbatore { background: #10b981; } /* Emerald */
         .district-salem { background: #f59e0b; } /* Amber */
         .district-erode { background: #06b6d4; } /* Cyan */
+        .district-namakkal { background: #8b5cf6; } /* Purple */
 
         .timing {
             background: #f3f4f6;
@@ -256,6 +257,26 @@
             display: flex;
             align-items: center;
             gap: 8px;
+        }
+
+        .live-status {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .live-status.completed {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+            color: #4b5563;
         }
 
         .stops-list {
@@ -273,6 +294,29 @@
             font-size: 0.9em;
             color: var(--text-muted);
             font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stop.highlighted {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary-hover);
+            transform: scale(1.05);
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+            font-weight: 700;
+        }
+
+        .stop-time {
+            font-size: 0.85em;
+            font-weight: 700;
+            margin-top: 4px;
+            color: var(--text-main);
+        }
+        
+        .stop.highlighted .stop-time {
+            color: #e0e7ff;
         }
 
         .accuracy {
@@ -317,8 +361,24 @@
             display: block;
         }
 
+        .login-box {
+            max-width: 400px;
+            margin: 0 auto;
+            background: #f9fafb;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+            text-align: center;
+        }
+
+        .login-box h3 {
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+
         .form-group {
             margin-bottom: 25px;
+            text-align: left;
         }
 
         label {
@@ -330,8 +390,9 @@
 
         .stops-input {
             display: flex;
-            gap: 15px;
+            gap: 10px;
             margin-bottom: 15px;
+            align-items: center;
         }
 
         .add-stop-btn {
@@ -343,6 +404,7 @@
         
         .remove-stop-btn {
             background: #ef4444;
+            padding: 16px 20px;
         }
         .remove-stop-btn:hover {
             background: #dc2626;
@@ -363,6 +425,13 @@
             display: block;
         }
 
+        #loginError {
+            color: #ef4444;
+            margin-top: 15px;
+            font-weight: 500;
+            display: none;
+        }
+
         /* Responsive Design */
         @media (max-width: 768px) {
             h1 { font-size: 2.2em; }
@@ -371,6 +440,7 @@
             .route-header { flex-direction: column; align-items: flex-start; }
             .tabs { overflow-x: auto; padding-bottom: 10px; }
             .tab { white-space: nowrap; }
+            .stops-input { flex-direction: column; align-items: stretch; }
         }
     </style>
 </head>
@@ -406,128 +476,234 @@
 
             <div id="studentTab">
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="Enter college name or district (e.g., Kongu, Sona College, PSG)">
+                    <input type="text" id="searchInput" placeholder="Enter stop, college, or district (e.g., Tiruchengode, Paavai, KSR)">
                     <button onclick="searchRoutes()">Search</button>
                 </div>
                 <p style="color: var(--text-muted); font-size: 0.9em; font-weight: 500;">
-                    💡 Try: Kongu, PSG, Sona College, Perundurai, Salem Junction, Erode
+                    💡 Try: Tiruchengode, Paavai, Namakkal, KSR, Sona College
                 </p>
             </div>
 
             <div id="adminTab" class="admin-section">
-                <h2 style="margin-bottom: 25px; color: var(--text-main);">Add/Update Bus Route</h2>
-                <form id="adminForm">
+                
+                <!-- LOGIN SCREEN -->
+                <div id="loginContainer" class="login-box">
+                    <h3>🔒 Authorized Personnel Only</h3>
                     <div class="form-group">
-                        <label for="busNumber">Bus Number/Name</label>
-                        <input type="text" id="busNumber" placeholder="e.g., 22A, Peelamedu Express" required>
+                        <input type="text" id="adminUsername" placeholder="Username" style="width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="adminPassword" placeholder="Password" style="width: 100%;">
+                    </div>
+                    <button onclick="handleLogin()" style="width: 100%;">Secure Login</button>
+                    <p id="loginError">❌ Invalid username or password.</p>
+                </div>
+
+                <!-- ADMIN DASHBOARD (Hidden until login) -->
+                <div id="adminContentContainer" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                        <h2 style="color: var(--text-main);">Add/Update Bus Route</h2>
+                        <button onclick="handleLogout()" style="background: #ef4444; padding: 10px 20px;">Logout</button>
                     </div>
 
-                    <div class="form-group">
-                        <label for="college">College/Destination</label>
-                        <input type="text" id="college" placeholder="e.g., Kongu Engineering College" required>
-                    </div>
+                    <form id="adminForm">
+                        <div class="form-group">
+                            <label for="busNumber">Bus Number/Name</label>
+                            <input type="text" id="busNumber" placeholder="e.g., 22A, Peelamedu Express" required>
+                        </div>
 
-                    <div class="form-group">
-                        <label for="district">District</label>
-                        <select id="district" required>
-                            <option value="">Select District</option>
-                            <option value="Coimbatore">Coimbatore</option>
-                            <option value="Erode">Erode</option>
-                            <option value="Salem">Salem</option>
-                        </select>
-                    </div>
+                        <div class="form-group">
+                            <label for="college">College/Destination</label>
+                            <input type="text" id="college" placeholder="e.g., KSR College of Technology" required>
+                        </div>
 
-                    <div class="form-group">
-                        <label for="departureTime">Departure Time</label>
-                        <input type="time" id="departureTime" required>
-                    </div>
+                        <div class="form-group">
+                            <label for="district">District</label>
+                            <select id="district" required>
+                                <option value="">Select District</option>
+                                <option value="Coimbatore">Coimbatore</option>
+                                <option value="Erode">Erode</option>
+                                <option value="Salem">Salem</option>
+                                <option value="Namakkal">Namakkal</option>
+                            </select>
+                        </div>
 
-                    <div class="form-group">
-                        <label>Boarding Points (Add multiple)</label>
-                        <div id="stopsContainer">
-                            <div class="stops-input">
-                                <input type="text" placeholder="e.g., Erode Bus Stand" class="stop-input" required>
-                                <button type="button" class="add-stop-btn" onclick="addStop()">+ Add</button>
+                        <div class="form-group">
+                            <label>Boarding Points & Expected Timings (In Order)</label>
+                            <div id="stopsContainer">
+                                <div class="stops-input">
+                                    <input type="text" placeholder="Stop Name (e.g., Salem Junction)" class="stop-name-input" style="flex: 2;" required>
+                                    <input type="time" class="stop-time-input" required>
+                                    <button type="button" class="add-stop-btn" onclick="addStop()">+ Add</button>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <button type="submit" style="width: 100%;">Save Route to Database</button>
-                </form>
-                <div class="success-message" id="successMessage">
-                    ✅ Route added successfully! Students can now see this route.
+                        <button type="submit" style="width: 100%;">Save Route to Database</button>
+                    </form>
+                    <div class="success-message" id="successMessage">
+                        ✅ Route added successfully! Students can now track this route.
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="results-section" id="resultsSection">
-            <h2 class="results-header">Available Routes</h2>
+            <h2 class="results-header">Available Routes & Live Status</h2>
             <div id="routesList"></div>
         </div>
     </div>
 
     <script>
         // ===================================
-        // DATABASE - All Bus Routes
+        // AUTHENTICATION LOGIC
+        // ===================================
+        let isAdminLoggedIn = false;
+
+        function handleLogin() {
+            const user = document.getElementById('adminUsername').value;
+            const pass = document.getElementById('adminPassword').value;
+
+            if (user === "Dhesik05" && pass === "dhesik@1411") {
+                isAdminLoggedIn = true;
+                document.getElementById('loginContainer').style.display = 'none';
+                document.getElementById('adminContentContainer').style.display = 'block';
+                document.getElementById('loginError').style.display = 'none';
+                document.getElementById('adminUsername').value = '';
+                document.getElementById('adminPassword').value = '';
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+            }
+        }
+
+        function handleLogout() {
+            isAdminLoggedIn = false;
+            document.getElementById('loginContainer').style.display = 'block';
+            document.getElementById('adminContentContainer').style.display = 'none';
+        }
+
+        // ===================================
+        // DATABASE - Updated with Timings
         // ===================================
         const routesDB = [
-            // Coimbatore - PSG College of Technology
-            { busNumber: "22A", college: "PSG College of Technology", district: "Coimbatore", departureTime: "07:30 AM", stops: ["Gandhipuram", "RS Puram", "Lakshmi Mills", "Peelamedu"], accuracy: 92, votes: { up: 45, down: 4 } },
-            { busNumber: "12B", college: "PSG College of Technology", district: "Coimbatore", departureTime: "08:00 AM", stops: ["Town Hall", "Cross Cut Road", "Sungam", "Peelamedu"], accuracy: 88, votes: { up: 32, down: 5 } },
-            { busNumber: "33C", college: "PSG College of Technology", district: "Coimbatore", departureTime: "07:45 AM", stops: ["Singanallur", "Hopes College", "Saravanampatti", "Peelamedu"], accuracy: 90, votes: { up: 38, down: 3 } },
-            
-            // Coimbatore - CIT
-            { busNumber: "45C", college: "Coimbatore Institute of Technology", district: "Coimbatore", departureTime: "07:45 AM", stops: ["Gandhipuram", "Saibaba Colony", "Vadavalli", "CIT Campus"], accuracy: 95, votes: { up: 58, down: 2 } },
-            
-            // Coimbatore - Kumaraguru
-            { busNumber: "51E", college: "Kumaraguru College of Technology", district: "Coimbatore", departureTime: "07:40 AM", stops: ["Gandhipuram", "Singanallur", "Hopes College", "Saravanampatti"], accuracy: 93, votes: { up: 51, down: 3 } },
-
-            // Salem - Sona College
-            { busNumber: "101S", college: "Sona College of Technology", district: "Salem", departureTime: "07:30 AM", stops: ["Salem New Bus Stand", "Swarnapuri", "Ariyanoor", "Sona Nagar"], accuracy: 93, votes: { up: 52, down: 3 } },
-            { busNumber: "102S", college: "Sona College of Technology", district: "Salem", departureTime: "07:50 AM", stops: ["Salem Junction", "Five Roads", "Fairlands", "Sona Nagar"], accuracy: 90, votes: { up: 45, down: 4 } },
-
-            // Salem - KIOT
-            { busNumber: "121S", college: "Knowledge Institute of Technology", district: "Salem", departureTime: "07:35 AM", stops: ["Salem New Bus Stand", "Swarnapuri", "Karuppur", "KIOT Campus"], accuracy: 91, votes: { up: 48, down: 4 } },
-            
-            // Salem - Periyar University
-            { busNumber: "105S", college: "Periyar University", district: "Salem", departureTime: "08:00 AM", stops: ["Salem Junction", "Five Roads", "Suramangalam", "University Campus"], accuracy: 91, votes: { up: 47, down: 4 } },
-
-            // ERODE - Kongu Engineering College
+            // ===================================
+            // KSR Educational Institutions (Namakkal)
+            // ===================================
             { 
-                busNumber: "K1 (Town)", 
-                college: "Kongu Engineering College", 
-                district: "Erode", 
-                departureTime: "07:30 AM", 
-                stops: ["Erode Bus Stand", "Thindal", "Villarasampatti", "Perundurai Campus"], 
-                accuracy: 96, 
-                votes: { up: 72, down: 3 } 
+                busNumber: "KSR-01", college: "KSR Educational Institutions", district: "Namakkal", 
+                stops: [{ name: "Salem New Bus Stand", time: "06:45 AM" }, { name: "Kondalampatti", time: "07:05 AM" }, { name: "Veerapandi", time: "07:20 AM" }, { name: "Sankari", time: "07:40 AM" }, { name: "Tiruchengode", time: "08:00 AM" }, { name: "Erode Road", time: "08:15 AM" }, { name: "KSR Campus", time: "08:30 AM" }], 
+                accuracy: 98, votes: { up: 120, down: 2 } 
             },
             { 
-                busNumber: "K4 (Bhavani)", 
-                college: "Kongu Engineering College", 
-                district: "Erode", 
-                departureTime: "07:15 AM", 
-                stops: ["Bhavani Bus Stand", "Chithode", "Nasiyanur", "Perundurai Campus"], 
-                accuracy: 92, 
-                votes: { up: 45, down: 4 } 
+                busNumber: "KSR-02", college: "KSR Educational Institutions", district: "Namakkal", 
+                stops: [{ name: "Erode Bus Stand", time: "07:15 AM" }, { name: "Pallipalayam", time: "07:30 AM" }, { name: "Veppadai", time: "07:45 AM" }, { name: "Thokkavadi", time: "08:00 AM" }, { name: "SPB Colony", time: "08:15 AM" }, { name: "KSR Campus", time: "08:25 AM" }], 
+                accuracy: 94, votes: { up: 65, down: 3 } 
             },
             { 
-                busNumber: "119S", 
-                college: "Kongu Engineering College", 
-                district: "Erode", 
-                departureTime: "06:45 AM", 
-                stops: ["Salem Bus Stand", "Bhavani", "Erode", "Perundurai Campus"], 
-                accuracy: 92, 
-                votes: { up: 51, down: 3 } 
+                busNumber: "KSR-03", college: "KSR Educational Institutions", district: "Namakkal", 
+                stops: [{ name: "Namakkal Bus Stand", time: "06:50 AM" }, { name: "Mudalaipatti", time: "07:10 AM" }, { name: "Paramathi", time: "07:30 AM" }, { name: "Velur", time: "07:45 AM" }, { name: "Jedarpalayam", time: "08:05 AM" }, { name: "KSR Campus", time: "08:25 AM" }], 
+                accuracy: 91, votes: { up: 42, down: 4 } 
             },
             { 
-                busNumber: "120S", 
-                college: "Kongu Engineering College", 
-                district: "Erode", 
-                departureTime: "07:00 AM", 
-                stops: ["Salem Junction", "Namakkal", "Erode", "Perundurai Campus"], 
-                accuracy: 89, 
-                votes: { up: 42, down: 4 } 
+                busNumber: "KSR-04", college: "KSR Educational Institutions", district: "Namakkal", 
+                stops: [{ name: "Karur Bus Stand", time: "06:30 AM" }, { name: "Vangal", time: "06:55 AM" }, { name: "Mohanur", time: "07:20 AM" }, { name: "Valayapatti", time: "07:45 AM" }, { name: "Aniyapuram", time: "08:10 AM" }, { name: "KSR Campus", time: "08:35 AM" }], 
+                accuracy: 89, votes: { up: 38, down: 5 } 
+            },
+
+            // ===================================
+            // Paavai Engineering College (Namakkal)
+            // ===================================
+            {
+                busNumber: "PAAVAI-05", college: "Paavai Engineering College", district: "Namakkal",
+                stops: [{ name: "Salem New Bus Stand", time: "06:55 AM" }, { name: "Kondalampatti", time: "07:15 AM" }, { name: "Mallur", time: "07:35 AM" }, { name: "Rasipuram Toll", time: "07:50 AM" }, { name: "Puduchatram", time: "08:05 AM" }, { name: "Paavai Campus", time: "08:20 AM" }],
+                accuracy: 95, votes: { up: 85, down: 1 }
+            },
+            {
+                busNumber: "PAAVAI-01", college: "Paavai Engineering College", district: "Namakkal",
+                stops: [{ name: "Namakkal Bus Stand", time: "07:25 AM" }, { name: "Mudalaipatti", time: "07:40 AM" }, { name: "Bommaikuttaimedu", time: "07:50 AM" }, { name: "Sellappampatti", time: "08:00 AM" }, { name: "Puduchatram", time: "08:15 AM" }, { name: "Paavai Campus", time: "08:25 AM" }],
+                accuracy: 97, votes: { up: 110, down: 3 }
+            },
+            {
+                busNumber: "PAAVAI-02", college: "Paavai Engineering College", district: "Namakkal",
+                stops: [{ name: "Attur Bus Stand", time: "06:15 AM" }, { name: "Pethanaickenpalayam", time: "06:40 AM" }, { name: "Valapady", time: "07:05 AM" }, { name: "Ayothiapattinam", time: "07:25 AM" }, { name: "Salem Old Bus Stand", time: "07:50 AM" }, { name: "Paavai Campus", time: "08:25 AM" }],
+                accuracy: 88, votes: { up: 45, down: 6 }
+            },
+            {
+                busNumber: "PAAVAI-03", college: "Paavai Engineering College", district: "Namakkal",
+                stops: [{ name: "Tiruchengode", time: "06:45 AM" }, { name: "Morur", time: "07:05 AM" }, { name: "Vaiyappamalai", time: "07:30 AM" }, { name: "Gurusamipalayam", time: "07:50 AM" }, { name: "Rasipuram", time: "08:10 AM" }, { name: "Paavai Campus", time: "08:30 AM" }],
+                accuracy: 92, votes: { up: 54, down: 4 }
+            },
+
+            // ===================================
+            // PSG College of Technology (Coimbatore)
+            // ===================================
+            { 
+                busNumber: "22A", college: "PSG College of Technology", district: "Coimbatore", 
+                stops: [{ name: "Gandhipuram", time: "07:10 AM" }, { name: "Cross Cut Road", time: "07:20 AM" }, { name: "RS Puram", time: "07:35 AM" }, { name: "DB Road", time: "07:50 AM" }, { name: "Lakshmi Mills", time: "08:05 AM" }, { name: "Peelamedu", time: "08:15 AM" }, { name: "PSG Campus", time: "08:25 AM" }],
+                accuracy: 92, votes: { up: 45, down: 4 } 
+            },
+            { 
+                busNumber: "12B", college: "PSG College of Technology", district: "Coimbatore", 
+                stops: [{ name: "Town Hall", time: "07:15 AM" }, { name: "Ukkadam", time: "07:30 AM" }, { name: "Sungam", time: "07:45 AM" }, { name: "Ramanathapuram", time: "08:00 AM" }, { name: "Singanallur", time: "08:15 AM" }, { name: "Peelamedu", time: "08:30 AM" }, { name: "PSG Campus", time: "08:40 AM" }],
+                accuracy: 88, votes: { up: 32, down: 5 } 
+            },
+            { 
+                busNumber: "33C", college: "PSG College of Technology", district: "Coimbatore", 
+                stops: [{ name: "Saravanampatti", time: "07:05 AM" }, { name: "Chinnavedampatti", time: "07:20 AM" }, { name: "Ganapathy", time: "07:35 AM" }, { name: "Hopes College", time: "07:55 AM" }, { name: "Singanallur", time: "08:15 AM" }, { name: "Peelamedu", time: "08:30 AM" }, { name: "PSG Campus", time: "08:35 AM" }],
+                accuracy: 90, votes: { up: 38, down: 3 } 
+            },
+            { 
+                busNumber: "45", college: "PSG College of Technology", district: "Coimbatore", 
+                stops: [{ name: "Vadavalli", time: "07:00 AM" }, { name: "Saibaba Colony", time: "07:20 AM" }, { name: "Kavundampalayam", time: "07:35 AM" }, { name: "Railway Station", time: "07:55 AM" }, { name: "Race Course", time: "08:10 AM" }, { name: "Peelamedu", time: "08:30 AM" }, { name: "PSG Campus", time: "08:45 AM" }],
+                accuracy: 94, votes: { up: 62, down: 4 } 
+            },
+
+            // ===================================
+            // Sona College of Technology (Salem)
+            // ===================================
+            { 
+                busNumber: "101S", college: "Sona College of Technology", district: "Salem", 
+                stops: [{ name: "Salem New Bus Stand", time: "07:10 AM" }, { name: "Four Roads", time: "07:25 AM" }, { name: "Swarnapuri", time: "07:40 AM" }, { name: "Kandhampatti", time: "07:55 AM" }, { name: "Ariyanoor", time: "08:10 AM" }, { name: "Sona Nagar", time: "08:25 AM" }],
+                accuracy: 93, votes: { up: 52, down: 3 } 
+            },
+            { 
+                busNumber: "102S", college: "Sona College of Technology", district: "Salem", 
+                stops: [{ name: "Salem Junction", time: "07:15 AM" }, { name: "Suramangalam", time: "07:30 AM" }, { name: "Five Roads", time: "07:45 AM" }, { name: "Fairlands", time: "08:00 AM" }, { name: "Meyyanur", time: "08:15 AM" }, { name: "Sona Nagar", time: "08:30 AM" }],
+                accuracy: 90, votes: { up: 45, down: 4 } 
+            },
+            { 
+                busNumber: "103S", college: "Sona College of Technology", district: "Salem", 
+                stops: [{ name: "Ayothiapattinam", time: "06:55 AM" }, { name: "Udayapatti", time: "07:15 AM" }, { name: "Ammapet", time: "07:35 AM" }, { name: "Town Bus Stand", time: "07:55 AM" }, { name: "Hasthampatti", time: "08:15 AM" }, { name: "Sona Nagar", time: "08:35 AM" }],
+                accuracy: 86, votes: { up: 29, down: 5 } 
+            },
+            { 
+                busNumber: "104S", college: "Sona College of Technology", district: "Salem", 
+                stops: [{ name: "Mallur", time: "06:50 AM" }, { name: "Kondalampatti", time: "07:10 AM" }, { name: "Dadagapatti", time: "07:25 AM" }, { name: "Gugai", time: "07:40 AM" }, { name: "Old Bus Stand", time: "07:55 AM" }, { name: "Sona Nagar", time: "08:20 AM" }],
+                accuracy: 95, votes: { up: 71, down: 3 } 
+            },
+
+            // ===================================
+            // Kongu Engineering College (Erode)
+            // ===================================
+            { 
+                busNumber: "K1 (Town)", college: "Kongu Engineering College", district: "Erode", 
+                stops: [{ name: "Erode Bus Stand", time: "07:15 AM" }, { name: "GH Roundana", time: "07:25 AM" }, { name: "Collector Office", time: "07:40 AM" }, { name: "Thindal", time: "07:55 AM" }, { name: "Villarasampatti", time: "08:10 AM" }, { name: "Perundurai Campus", time: "08:30 AM" }],
+                accuracy: 96, votes: { up: 72, down: 3 } 
+            },
+            { 
+                busNumber: "K4 (Bhavani)", college: "Kongu Engineering College", district: "Erode", 
+                stops: [{ name: "Bhavani Bus Stand", time: "07:05 AM" }, { name: "Uratchikottai", time: "07:20 AM" }, { name: "Chithode", time: "07:40 AM" }, { name: "Nasiyanur", time: "08:00 AM" }, { name: "Erode Road", time: "08:15 AM" }, { name: "Perundurai Campus", time: "08:35 AM" }],
+                accuracy: 92, votes: { up: 45, down: 4 } 
+            },
+            { 
+                busNumber: "K2 (Tiruppur)", college: "Kongu Engineering College", district: "Erode", 
+                stops: [{ name: "Tiruppur Old Bus Stand", time: "06:40 AM" }, { name: "Uthukuli", time: "07:05 AM" }, { name: "Avinashi", time: "07:30 AM" }, { name: "Chengappalli", time: "07:50 AM" }, { name: "Vijayamangalam", time: "08:10 AM" }, { name: "Perundurai Campus", time: "08:30 AM" }],
+                accuracy: 89, votes: { up: 66, down: 8 } 
+            },
+            { 
+                busNumber: "K3 (Gobi)", college: "Kongu Engineering College", district: "Erode", 
+                stops: [{ name: "Gobichettipalayam", time: "06:50 AM" }, { name: "Kugalur", time: "07:10 AM" }, { name: "Kunnathur", time: "07:35 AM" }, { name: "Thingalur", time: "07:55 AM" }, { name: "Seenapuram", time: "08:15 AM" }, { name: "Perundurai Campus", time: "08:40 AM" }],
+                accuracy: 94, votes: { up: 55, down: 3 } 
             }
         ];
 
@@ -553,19 +729,77 @@
             }
         }
 
+        // Helper: Convert "07:30 AM" to a Date object for today
+        function parseTimeStringToDate(timeStr) {
+            const now = new Date();
+            const [time, period] = timeStr.split(' ');
+            let [hours, minutes] = time.split(':');
+            hours = parseInt(hours);
+            
+            if (period === 'PM' && hours !== 12) hours += 12;
+            if (period === 'AM' && hours === 12) hours = 0;
+            
+            now.setHours(hours, parseInt(minutes), 0, 0);
+            return now;
+        }
+
+        // Calculate where the bus is right now based on system time
+        function getLiveBusStatus(stops) {
+            const now = new Date();
+            
+            // Edge case: empty stops
+            if (!stops || stops.length === 0) return { text: "<div>No schedule available</div>", class: "" };
+
+            const startTime = parseTimeStringToDate(stops[0].time);
+            const endTime = parseTimeStringToDate(stops[stops.length - 1].time);
+
+            // Bus hasn't started yet today
+            if (now < startTime) {
+                return { 
+                    text: `<div>⏳ Bus journey starts today at ${stops[0].time} from ${stops[0].name}</div>`,
+                    class: ""
+                };
+            }
+
+            // Bus has finished its trip for today
+            if (now > endTime) {
+                return { 
+                    text: `<div>✅ Journey completed. Bus reached ${stops[stops.length - 1].name} at ${stops[stops.length - 1].time}</div>`,
+                    class: "completed"
+                };
+            }
+
+            // Bus is currently en-route
+            for (let i = 1; i < stops.length; i++) {
+                const stopTime = parseTimeStringToDate(stops[i].time);
+                if (now <= stopTime) {
+                    // It is heading to this stop
+                    const prevStop = stops[i-1];
+                    const nextStop = stops[i];
+                    return {
+                        text: `<div>👉 Bus is now near <strong>${prevStop.name}</strong></div>
+                               <div>👉 Expected arrival at <strong>${nextStop.name}</strong>: ${nextStop.time}</div>`,
+                        class: ""
+                    };
+                }
+            }
+
+            return { text: "<div>Status unknown</div>", class: "" };
+        }
+
         // Search routing
         function searchRoutes() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
             
             if (!query) {
-                alert('Please enter a college name or district');
+                alert('Please enter a stop, college name, or district');
                 return;
             }
 
             const results = routesDB.filter(route => 
                 route.college.toLowerCase().includes(query) ||
-                route.stops.some(stop => stop.toLowerCase().includes(query)) ||
-                route.district.toLowerCase().includes(query)
+                route.district.toLowerCase().includes(query) ||
+                route.stops.some(stop => stop.name.toLowerCase().includes(query))
             );
 
             displayResults(results, query);
@@ -580,11 +814,15 @@
                 routesList.innerHTML = `
                     <div style="text-align: center; padding: 60px 20px; color: var(--text-muted); background: var(--card-bg); border-radius: 16px;">
                         <h3 style="margin-bottom: 10px; color: var(--text-main);">No routes found for "${query}"</h3>
-                        <p>Try searching for: Kongu, Erode, PSG, Sona College, or Salem</p>
+                        <p>Try searching for specific stops like: Tiruchengode, Erode, or Salem</p>
                     </div>
                 `;
             } else {
-                routesList.innerHTML = routes.map(route => `
+                routesList.innerHTML = routes.map(route => {
+                    const departureTime = route.stops.length > 0 ? route.stops[0].time : "TBA";
+                    const liveStatus = getLiveBusStatus(route.stops);
+
+                    return `
                     <div class="route-card">
                         <div class="route-header">
                             <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
@@ -594,17 +832,30 @@
                                 </span>
                             </div>
                             <div class="timing">
-                                🕒 ${route.departureTime}
+                                🕒 Starts ${departureTime}
                             </div>
                         </div>
+                        
+                        <div class="live-status ${liveStatus.class}">
+                            ${liveStatus.text}
+                        </div>
+
                         <div style="margin-top: 15px; font-size: 1.1em; color: var(--text-main);">
-                            <strong>📍 Destination:</strong> ${route.college}
+                            <strong>🏁 Destination:</strong> ${route.college}
                         </div>
                         <div style="margin-top: 15px; color: var(--text-muted); font-weight: 600;">
-                            Boarding Points:
+                            Scheduled Stops & Timings:
                         </div>
                         <div class="stops-list">
-                            ${route.stops.map(stop => `<span class="stop">${stop}</span>`).join('')}
+                            ${route.stops.map(stop => {
+                                // Highlight if user searched for this specific stop
+                                const isMatch = stop.name.toLowerCase().includes(query);
+                                return `
+                                <div class="stop ${isMatch ? 'highlighted' : ''}">
+                                    <span>${stop.name}</span>
+                                    <span class="stop-time">${stop.time}</span>
+                                </div>`;
+                            }).join('')}
                         </div>
                         <div class="accuracy">
                             <span class="accuracy-score">
@@ -617,7 +868,7 @@
                             </div>
                         </div>
                     </div>
-                `).join('');
+                `}).join('');
             }
 
             resultsSection.classList.add('show');
@@ -638,13 +889,24 @@
             }
         }
 
-        // Add dynamically more stops
+        // Format raw HTML time (HH:MM) to 12-hour AM/PM string
+        function formatTime12Hour(timeString) {
+            const [hours, minutes] = timeString.split(':');
+            const hour = parseInt(hours);
+            const period = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 || 12;
+            const paddedMinutes = minutes.length === 1 ? '0' + minutes : minutes;
+            return `${displayHour}:${paddedMinutes} ${period}`;
+        }
+
+        // Add dynamically more stops in Admin Form
         function addStop() {
             const stopsContainer = document.getElementById('stopsContainer');
             const newStopInput = document.createElement('div');
             newStopInput.className = 'stops-input';
             newStopInput.innerHTML = `
-                <input type="text" placeholder="e.g., Thindal" class="stop-input" required>
+                <input type="text" placeholder="Stop Name" class="stop-name-input" style="flex: 2;" required>
+                <input type="time" class="stop-time-input" required>
                 <button type="button" class="remove-stop-btn" onclick="this.parentElement.remove()">- Remove</button>
             `;
             stopsContainer.appendChild(newStopInput);
@@ -657,28 +919,37 @@
             const busNumber = document.getElementById('busNumber').value;
             const college = document.getElementById('college').value;
             const district = document.getElementById('district').value;
-            const departureTime = document.getElementById('departureTime').value;
             
-            const stopInputs = document.querySelectorAll('.stop-input');
-            const stops = Array.from(stopInputs)
-                .map(input => input.value)
-                .filter(val => val.trim() !== '');
+            const stopNameInputs = document.querySelectorAll('.stop-name-input');
+            const stopTimeInputs = document.querySelectorAll('.stop-time-input');
+            
+            const stops = [];
+            
+            for(let i = 0; i < stopNameInputs.length; i++) {
+                const name = stopNameInputs[i].value.trim();
+                const rawTime = stopTimeInputs[i].value;
+                
+                if (name && rawTime) {
+                    stops.push({
+                        name: name,
+                        time: formatTime12Hour(rawTime)
+                    });
+                }
+            }
 
             if (stops.length === 0) {
-                alert('Please add at least one boarding point');
+                alert('Please add at least one valid stop with a time.');
                 return;
             }
 
-            // Convert to 12hr format
-            const [hours, minutes] = departureTime.split(':');
-            const hour = parseInt(hours);
-            const period = hour >= 12 ? 'PM' : 'AM';
-            const displayHour = hour % 12 || 12;
-            const formattedTime = `${displayHour}:${minutes} ${period}`;
-
             // Push to array
             routesDB.push({
-                busNumber, college, district, departureTime: formattedTime, stops, accuracy: 100, votes: { up: 1, down: 0 }
+                busNumber, 
+                college, 
+                district, 
+                stops, 
+                accuracy: 100, 
+                votes: { up: 1, down: 0 }
             });
 
             // Update DOM metrics
@@ -690,7 +961,8 @@
             document.getElementById('adminForm').reset();
             document.getElementById('stopsContainer').innerHTML = `
                 <div class="stops-input">
-                    <input type="text" placeholder="e.g., Erode Bus Stand" class="stop-input" required>
+                    <input type="text" placeholder="Stop Name (e.g., Salem Junction)" class="stop-name-input" style="flex: 2;" required>
+                    <input type="time" class="stop-time-input" required>
                     <button type="button" class="add-stop-btn" onclick="addStop()">+ Add</button>
                 </div>
             `;
